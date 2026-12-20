@@ -1,0 +1,12 @@
+dist/
+node_modules/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.tsbuildinfo
+.DS_Store

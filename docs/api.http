@@ -1,0 +1,52 @@
+# Presence API HTTP Collection
+@baseUrl = http://127.0.0.1:4000
+@trainerJwt = replace_with_access_token
+@deviceToken = replace_with_device_token
+
+### Health check
+GET {{baseUrl}}/healthz
+
+### Readiness & DB clock skew check
+GET {{baseUrl}}/readyz
+
+### Authoritative server time
+GET {{baseUrl}}/v1/time
+
+### Trainer login
+POST {{baseUrl}}/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "trainer@presence.local",
+  "password": "ChangeMeTrainer123!"
+}
+
+### List cohorts
+GET {{baseUrl}}/v1/cohorts
+Authorization: Bearer {{trainerJwt}}
+
+### Redeem enrollment code (trainee device)
+POST {{baseUrl}}/v1/enroll/redeem
+Content-Type: application/json
+
+{
+  "code": "ABCD1234",
+  "device": {
+    "platform": "android",
+    "osVersion": "15",
+    "apiLevel": 35,
+    "appVersion": "1.0.0"
+  }
+}
+
+### Device profile
+GET {{baseUrl}}/v1/device/me
+Authorization: Device {{deviceToken}}
+X-App-Version: 1.0.0
+X-Platform: android
+
+### Device active sessions
+GET {{baseUrl}}/v1/device/active-sessions
+Authorization: Device {{deviceToken}}
+X-App-Version: 1.0.0
+X-Platform: android

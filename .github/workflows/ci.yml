@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client
+        run: pnpm --filter @presence/api prisma:generate
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Build packages
+        run: pnpm build
+      - name: Run test suites
+        run: pnpm test
+      - name: Enforce edge-case traceability gate
+        run: STRICT_TRACE=1 pnpm test:trace
+      - name: Check dependency licenses
+        run: pnpm check:licenses
+      - name: Security audit (advisory)
+        continue-on-error: true
+        run: pnpm audit --prod --audit-level=high

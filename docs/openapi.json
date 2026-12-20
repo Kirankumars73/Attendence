@@ -1,0 +1,3232 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Presence BLE Proximity Attendance API",
+    "version": "0.1.0",
+    "description": "Generated directly from @presence/shared Zod schemas and apps/api Express route definitions."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4000",
+      "description": "Local development server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerUser": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "DeviceToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Format: Device <opaque_device_token>"
+      }
+    },
+    "schemas": {
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["type", "title", "status", "code", "detail"],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "required": ["email", "password"]
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 512
+          }
+        },
+        "additionalProperties": false,
+        "required": ["refreshToken"]
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 512
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "required": ["currentPassword", "newPassword"]
+      },
+      "CreateTrainerRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "required": ["email", "name", "password"]
+      },
+      "UpdateTrainerRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaginationQuery": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 50
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": false
+      },
+      "Policy": {
+        "type": "object",
+        "properties": {
+          "scanIntervalS": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 300
+          },
+          "allowCustomScanInterval": {
+            "type": "boolean"
+          },
+          "minScanIntervalS": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 300
+          },
+          "maxScanIntervalS": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 300
+          },
+          "gapToleranceS": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 1800
+          },
+          "presentThresholdPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "absentBelowPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "lateGraceMin": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          },
+          "earlyLeaveGraceMin": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          },
+          "countUnverified": {
+            "type": "boolean"
+          },
+          "minRssi": {
+            "type": "integer",
+            "minimum": -120,
+            "maximum": 0,
+            "nullable": true
+          },
+          "autoDetectOutages": {
+            "type": "boolean"
+          },
+          "outageThresholdS": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 1800
+          },
+          "finalizeGraceMin": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 240
+          },
+          "maxUploadLagHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "scanWindowPaddingMin": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60
+          },
+          "requireRelayCode": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "scanIntervalS",
+          "allowCustomScanInterval",
+          "minScanIntervalS",
+          "maxScanIntervalS",
+          "gapToleranceS",
+          "presentThresholdPct",
+          "absentBelowPct",
+          "lateGraceMin",
+          "earlyLeaveGraceMin",
+          "countUnverified",
+          "minRssi",
+          "autoDetectOutages",
+          "outageThresholdS",
+          "finalizeGraceMin",
+          "maxUploadLagHours",
+          "scanWindowPaddingMin",
+          "requireRelayCode"
+        ]
+      },
+      "CreateCohortRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": false,
+        "required": ["name", "timezone"]
+      },
+      "UpdateCohortRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "archived"]
+          },
+          "ownerId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuickAddTraineeRequest": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "required": ["externalId", "fullName"]
+      },
+      "UpdateTraineeRequest": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RedeemEnrollmentCodeRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 16
+          },
+          "device": {
+            "type": "object",
+            "properties": {
+              "platform": {
+                "type": "string",
+                "enum": ["ios", "android"]
+              },
+              "osVersion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "apiLevel": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "appVersion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "modelLabel": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "additionalProperties": false,
+            "required": ["platform", "osVersion", "appVersion"]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["code", "device"]
+      },
+      "IssueEnrollmentCodeRequest": {
+        "type": "object",
+        "properties": {
+          "revokeExisting": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConsentRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "additionalProperties": false,
+        "required": ["version"]
+      },
+      "UpdateDevicePreferencesRequest": {
+        "type": "object",
+        "properties": {
+          "preferredScanIntervalS": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 300,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "required": ["preferredScanIntervalS"]
+      },
+      "DeviceHeartbeatRequest": {
+        "type": "object",
+        "properties": {
+          "btState": {
+            "type": "string",
+            "enum": ["on", "off", "unknown"]
+          },
+          "permissions": {
+            "type": "string",
+            "enum": ["granted", "denied", "partial", "unknown"]
+          },
+          "batterySaver": {
+            "type": "boolean"
+          },
+          "appState": {
+            "type": "string",
+            "enum": ["fg", "bg", "unknown"]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "bt_off",
+                    "bt_on",
+                    "permission_revoked",
+                    "permission_granted",
+                    "battery_saver_on",
+                    "battery_saver_off",
+                    "app_foreground",
+                    "app_background",
+                    "scan_started",
+                    "scan_stopped"
+                  ]
+                },
+                "sessionId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "meta": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              },
+              "additionalProperties": false,
+              "required": ["type", "at"]
+            },
+            "maxItems": 50
+          }
+        },
+        "additionalProperties": false,
+        "required": ["btState", "permissions", "batterySaver", "appState"]
+      },
+      "BeaconHeartbeatRequest": {
+        "type": "object",
+        "properties": {
+          "advertising": {
+            "type": "boolean"
+          },
+          "lastSlot": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "nullable": true
+          },
+          "batteryPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "maxItems": 20,
+            "default": []
+          },
+          "hostToken": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "additionalProperties": false,
+        "required": ["advertising", "lastSlot"]
+      },
+      "CreateSessionRequest": {
+        "type": "object",
+        "properties": {
+          "cohortId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "scheduledStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledEnd": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["cohortId", "title", "scheduledStart", "scheduledEnd"]
+      },
+      "UpdateSessionRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "scheduledStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledEnd": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StartSessionRequest": {
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "const": true
+          },
+          "beaconDeviceLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["android", "ios"]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["confirmed"]
+      },
+      "BeaconTakeoverRequest": {
+        "type": "object",
+        "properties": {
+          "beaconDeviceLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["android", "ios"]
+          }
+        },
+        "additionalProperties": false
+      },
+      "AddBreakRequest": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "additionalProperties": false,
+        "required": ["startsAt", "endsAt", "label"]
+      },
+      "AddManualOutageRequest": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "additionalProperties": false,
+        "required": ["startsAt", "endsAt"]
+      },
+      "IngestSightingBatchRequest": {
+        "type": "object",
+        "properties": {
+          "clientBatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sessionShortId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}$"
+                },
+                "slot": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "token": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{16}$"
+                },
+                "rssi": {
+                  "type": "integer",
+                  "minimum": -130,
+                  "maximum": 20,
+                  "nullable": true
+                },
+                "verified": {
+                  "type": "boolean"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": ["ble_token", "ibeacon_region"]
+                },
+                "appState": {
+                  "type": "string",
+                  "enum": ["fg", "bg", "unknown"]
+                }
+              },
+              "additionalProperties": false,
+              "required": ["sessionShortId", "slot", "verified", "source", "appState"]
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientBatchId", "items"]
+      },
+      "VerifyRelayCodeRequest": {
+        "type": "object",
+        "properties": {
+          "sessionShortId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["sessionShortId", "code"]
+      },
+      "ManualOverrideRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["present", "partial", "absent", "excused"]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false,
+        "required": ["status", "reason"]
+      },
+      "RecomputeSessionRequest": {
+        "type": "object",
+        "properties": {
+          "useCurrentCohortPolicy": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "CohortSummaryQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Process liveness probe",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Database readiness & clock skew check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/time": {
+      "get": {
+        "tags": ["Public"],
+        "summary": "Authoritative server UTC timestamp",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/enroll/redeem": {
+      "post": {
+        "tags": ["Enrollment"],
+        "summary": "Redeem single-use enrollment code for device token",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemEnrollmentCodeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login with email and password",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Rotate refresh token and issue new JWT",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Revoke refresh token",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/change-password": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Change user password and revoke refresh tokens",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trainers": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List trainer and admin users",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Create trainer account",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTrainerRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trainers/{id}": {
+      "patch": {
+        "tags": ["Admin"],
+        "summary": "Update trainer account",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTrainerRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trainers/{id}/disable": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Disable trainer account and revoke sessions",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List append-only audit log entries",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ]
+      }
+    },
+    "/v1/policies/default": {
+      "get": {
+        "tags": ["Policies"],
+        "summary": "Get global default attendance policy",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Policies"],
+        "summary": "Update global default attendance policy",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Policy"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cohorts": {
+      "get": {
+        "tags": ["Cohorts"],
+        "summary": "List cohorts",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Cohorts"],
+        "summary": "Create cohort",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCohortRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cohorts/{id}": {
+      "patch": {
+        "tags": ["Cohorts"],
+        "summary": "Update cohort or reassign owner",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCohortRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cohorts/{id}/summary": {
+      "get": {
+        "tags": ["Cohorts"],
+        "summary": "Programme-level attendance summary",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/cohorts/{id}/export.csv": {
+      "get": {
+        "tags": ["Cohorts"],
+        "summary": "Export formula-safe cohort summary CSV",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/cohorts/{id}/policy": {
+      "get": {
+        "tags": ["Policies"],
+        "summary": "Get effective cohort policy",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": ["Policies"],
+        "summary": "Upsert cohort policy override",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Policy"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cohorts/{id}/trainees": {
+      "get": {
+        "tags": ["Roster"],
+        "summary": "List trainees in cohort",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Roster"],
+        "summary": "Quick-add trainee with immediate enrollment code",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickAddTraineeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cohorts/{id}/trainees/import": {
+      "post": {
+        "tags": ["Roster"],
+        "summary": "CSV roster import (dryRun=true|false)",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["file"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trainees/{id}": {
+      "patch": {
+        "tags": ["Roster"],
+        "summary": "Update trainee details",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTraineeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trainees/{id}/deactivate": {
+      "post": {
+        "tags": ["Roster"],
+        "summary": "Deactivate trainee and revoke device",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/trainees/{id}/enrollment-code": {
+      "post": {
+        "tags": ["Enrollment"],
+        "summary": "Issue or reissue single-use enrollment code",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueEnrollmentCodeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cohorts/{id}/enrollment-codes/sheet": {
+      "get": {
+        "tags": ["Enrollment"],
+        "summary": "Fetch active printable enrollment code sheet",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/devices/{id}": {
+      "delete": {
+        "tags": ["Devices"],
+        "summary": "Revoke trainee device",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions": {
+      "get": {
+        "tags": ["Sessions"],
+        "summary": "List sessions",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Schedule new session",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}": {
+      "get": {
+        "tags": ["Sessions"],
+        "summary": "Get session details",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["Sessions"],
+        "summary": "Update scheduled session",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSessionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/start": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Start session and derive BLE beacon credentials (Android host only)",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSessionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/beacon/takeover": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Move BLE beacon hosting to another Android device",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeaconTakeoverRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/beacon/heartbeat": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Record trainer beacon health heartbeat",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeaconHeartbeatRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/pause": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Pause live session",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/resume": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Resume paused session",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/end": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "End session and compute provisional attendance",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/reopen": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Reopen accidentally ended session within 15 minutes",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/cancel": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Cancel session",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/breaks": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Add scheduled break window",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBreakRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/breaks/{breakId}": {
+      "delete": {
+        "tags": ["Sessions"],
+        "summary": "Remove scheduled break window",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breakId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/outages": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Record manual beacon outage window",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddManualOutageRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/outages/{outageId}": {
+      "delete": {
+        "tags": ["Sessions"],
+        "summary": "Delete manual beacon outage window",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/live": {
+      "get": {
+        "tags": ["Live"],
+        "summary": "Get live session attendance snapshot",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/live/stream": {
+      "get": {
+        "tags": ["Live"],
+        "summary": "Subscribe to SSE live roster updates (supports Last-Event-ID)",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/report": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get session attendance report",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/export.csv": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Export formula-safe session attendance CSV",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{id}/recompute": {
+      "post": {
+        "tags": ["Reports"],
+        "summary": "Recompute session attendance records",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecomputeSessionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/attendance/{traineeId}/override": {
+      "post": {
+        "tags": ["Reports"],
+        "summary": "Apply audited manual attendance override",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "traineeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualOverrideRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy/retention": {
+      "get": {
+        "tags": ["Privacy"],
+        "summary": "Get configured retention windows",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy/trainees/{id}/export": {
+      "get": {
+        "tags": ["Privacy"],
+        "summary": "Export trainee personal and attendance data",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/privacy/trainees/{id}/erase": {
+      "post": {
+        "tags": ["Privacy"],
+        "summary": "Anonymise trainee PII and revoke active device",
+        "security": [
+          {
+            "BearerUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/device/me": {
+      "get": {
+        "tags": ["Device"],
+        "summary": "Get bound trainee, cohort, consent state, and policy bounds",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/consent": {
+      "post": {
+        "tags": ["Device"],
+        "summary": "Record affirmative privacy consent version",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/preferences": {
+      "patch": {
+        "tags": ["Device"],
+        "summary": "Set preferred BLE scan interval within policy bounds",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDevicePreferencesRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/active-sessions": {
+      "get": {
+        "tags": ["Device"],
+        "summary": "List active/upcoming sessions for cohort scan windows",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/relay-code": {
+      "post": {
+        "tags": ["Device"],
+        "summary": "Verify rotating 6-digit relay-defense code",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRelayCodeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/sightings": {
+      "post": {
+        "tags": ["Device"],
+        "summary": "Submit batched BLE sightings (max 200 items, idempotent)",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestSightingBatchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/heartbeat": {
+      "post": {
+        "tags": ["Device"],
+        "summary": "Submit device health heartbeat and state transition events",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceHeartbeatRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/attendance": {
+      "get": {
+        "tags": ["Device"],
+        "summary": "List trainee own attendance history and intervals",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device": {
+      "delete": {
+        "tags": ["Device"],
+        "summary": "Leave programme and revoke current device credential",
+        "security": [
+          {
+            "DeviceToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "RFC 7807 Problem Details error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

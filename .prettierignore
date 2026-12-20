@@ -1,0 +1,10 @@
+dist/
+node_modules/
+coverage/
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+pnpm-lock.yaml
+docs/MASTER_PROMPT.md
+*.docx
+*.tsbuildinfo

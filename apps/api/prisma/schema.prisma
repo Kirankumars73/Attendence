@@ -1,0 +1,453 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  trainer
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum CohortStatus {
+  active
+  archived
+}
+
+enum TraineeStatus {
+  active
+  inactive
+}
+
+enum TraineeSource {
+  import
+  quick_add
+}
+
+enum Platform {
+  ios
+  android
+}
+
+enum DeviceStatus {
+  active
+  revoked
+}
+
+enum DeviceEventType {
+  bt_off
+  bt_on
+  permission_revoked
+  permission_granted
+  battery_saver_on
+  battery_saver_off
+  app_foreground
+  app_background
+  scan_started
+  scan_stopped
+}
+
+enum SessionState {
+  scheduled
+  live
+  paused
+  ended
+  finalized
+  cancelled
+}
+
+enum OutageSource {
+  heartbeat
+  auto
+  manual
+}
+
+enum SightingSource {
+  ble_token
+  ibeacon_region
+}
+
+enum SightingAppState {
+  fg
+  bg
+  unknown
+}
+
+enum AttendanceStatus {
+  present
+  partial
+  absent
+  excused
+}
+
+enum AuditActorType {
+  user
+  device
+  system
+}
+
+model User {
+  id           String     @id @db.Char(26)
+  email        String     @unique @db.VarChar(254)
+  passwordHash String     @map("password_hash") @db.VarChar(255)
+  name         String     @db.VarChar(120)
+  role         UserRole
+  status       UserStatus @default(active)
+  failedLogins Int        @default(0) @map("failed_logins")
+  lockedUntil  DateTime?  @map("locked_until") @db.DateTime(3)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+  lastLoginAt  DateTime?  @map("last_login_at") @db.DateTime(3)
+
+  refreshTokens   RefreshToken[]
+  ownedCohorts    Cohort[]          @relation("CohortOwner")
+  trainerSessions Session[]         @relation("SessionTrainer")
+  createdCodes    EnrollmentCode[]  @relation("CodeCreator")
+  createdBreaks   SessionBreak[]    @relation("BreakCreator")
+  overrides       AttendanceRecord[] @relation("RecordOverrider")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @db.Char(26)
+  userId       String    @map("user_id") @db.Char(26)
+  familyId     String    @map("family_id") @db.Char(26)
+  tokenHash    String    @unique @map("token_hash") @db.Char(64)
+  expiresAt    DateTime  @map("expires_at") @db.DateTime(3)
+  revokedAt    DateTime? @map("revoked_at") @db.DateTime(3)
+  replacedById String?   @map("replaced_by_id") @db.Char(26)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  ip           String?   @db.VarChar(64)
+  userAgent    String?   @map("user_agent") @db.VarChar(255)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model Cohort {
+  id        String       @id @db.Char(26)
+  name      String       @db.VarChar(120)
+  ownerId   String       @map("owner_id") @db.Char(26)
+  timezone  String       @db.VarChar(64)
+  status    CohortStatus @default(active)
+  createdAt DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+
+  owner    User      @relation("CohortOwner", fields: [ownerId], references: [id])
+  policies Policy[]
+  trainees Trainee[]
+  sessions Session[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@map("cohorts")
+}
+
+model Policy {
+  id                      String   @id @db.Char(26)
+  cohortId                String?  @map("cohort_id") @db.Char(26)
+  version                 Int      @default(1)
+  scanIntervalS           Int      @default(60) @map("scan_interval_s")
+  allowCustomScanInterval Boolean  @default(true) @map("allow_custom_scan_interval")
+  minScanIntervalS        Int      @default(15) @map("min_scan_interval_s")
+  maxScanIntervalS        Int      @default(180) @map("max_scan_interval_s")
+  gapToleranceS           Int      @default(180) @map("gap_tolerance_s")
+  presentThresholdPct     Decimal  @default(80.00) @map("present_threshold_pct") @db.Decimal(5, 2)
+  absentBelowPct          Decimal  @default(25.00) @map("absent_below_pct") @db.Decimal(5, 2)
+  lateGraceMin            Int      @default(10) @map("late_grace_min")
+  earlyLeaveGraceMin      Int      @default(10) @map("early_leave_grace_min")
+  countUnverified         Boolean  @default(false) @map("count_unverified")
+  minRssi                 Int?     @map("min_rssi")
+  autoDetectOutages       Boolean  @default(true) @map("auto_detect_outages")
+  outageThresholdS        Int      @default(180) @map("outage_threshold_s")
+  finalizeGraceMin        Int      @default(30) @map("finalize_grace_min")
+  maxUploadLagHours       Int      @default(48) @map("max_upload_lag_hours")
+  scanWindowPaddingMin    Int      @default(10) @map("scan_window_padding_min")
+  requireRelayCode        Boolean  @default(false) @map("require_relay_code")
+  createdAt               DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  cohort Cohort? @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+
+  @@unique([cohortId, version])
+  @@index([cohortId])
+  @@map("policies")
+}
+
+model Trainee {
+  id                 String        @id @db.Char(26)
+  cohortId           String        @map("cohort_id") @db.Char(26)
+  externalId         String        @map("external_id") @db.VarChar(64)
+  fullName           String        @map("full_name") @db.VarChar(160)
+  fullNameNormalized String        @map("full_name_normalized") @db.VarChar(160)
+  email              String?       @db.VarChar(254)
+  status             TraineeStatus @default(active)
+  source             TraineeSource @default(import)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  deactivatedAt      DateTime?     @map("deactivated_at") @db.DateTime(3)
+
+  cohort            Cohort             @relation(fields: [cohortId], references: [id])
+  enrollmentCodes   EnrollmentCode[]
+  devices           Device[]
+  sightings         Sighting[]
+  presenceIntervals PresenceInterval[]
+  attendanceRecords AttendanceRecord[]
+
+  @@unique([cohortId, externalId])
+  @@index([cohortId, status])
+  @@index([cohortId, fullNameNormalized])
+  @@map("trainees")
+}
+
+model EnrollmentCode {
+  id               String    @id @db.Char(26)
+  traineeId        String    @map("trainee_id") @db.Char(26)
+  codeHash         String    @unique @map("code_hash") @db.Char(64)
+  expiresAt        DateTime  @map("expires_at") @db.DateTime(3)
+  redeemedAt       DateTime? @map("redeemed_at") @db.DateTime(3)
+  redeemedDeviceId String?   @map("redeemed_device_id") @db.Char(26)
+  revokeExisting   Boolean   @default(false) @map("revoke_existing")
+  createdBy        String    @map("created_by") @db.Char(26)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  trainee Trainee @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+  creator User    @relation("CodeCreator", fields: [createdBy], references: [id])
+
+  @@index([traineeId])
+  @@index([expiresAt])
+  @@map("enrollment_codes")
+}
+
+model Device {
+  id                     String       @id @db.Char(26)
+  traineeId              String       @map("trainee_id") @db.Char(26)
+  tokenHash              String       @unique @map("token_hash") @db.Char(64)
+  platform               Platform
+  osVersion              String       @map("os_version") @db.VarChar(32)
+  apiLevel               Int?         @map("api_level")
+  appVersion             String       @map("app_version") @db.VarChar(32)
+  modelLabel             String?      @map("model_label") @db.VarChar(80)
+  preferredScanIntervalS Int?         @map("preferred_scan_interval_s")
+  status                 DeviceStatus @default(active)
+  consentVersion         String?      @map("consent_version") @db.VarChar(32)
+  consentedAt            DateTime?    @map("consented_at") @db.DateTime(3)
+  createdAt              DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  lastSeenAt             DateTime?    @map("last_seen_at") @db.DateTime(3)
+  lastHeartbeatAt        DateTime?    @map("last_heartbeat_at") @db.DateTime(3)
+  lastHeartbeat          Json?        @map("last_heartbeat")
+  revokedAt              DateTime?    @map("revoked_at") @db.DateTime(3)
+  revokedReason          String?      @map("revoked_reason") @db.VarChar(120)
+
+  trainee   Trainee       @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+  events    DeviceEvent[]
+  sightings Sighting[]
+
+  @@index([traineeId, status])
+  @@index([status, lastSeenAt])
+  @@map("devices")
+}
+
+model DeviceEvent {
+  id        String          @id @db.Char(26)
+  deviceId  String          @map("device_id") @db.Char(26)
+  sessionId String?         @map("session_id") @db.Char(26)
+  type      DeviceEventType
+  at        DateTime        @db.DateTime(3)
+  meta      Json?
+
+  device  Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([deviceId, at])
+  @@index([sessionId, at])
+  @@map("device_events")
+}
+
+model Session {
+  id                    String       @id @db.Char(26)
+  cohortId              String       @map("cohort_id") @db.Char(26)
+  trainerId             String       @map("trainer_id") @db.Char(26)
+  title                 String       @db.VarChar(160)
+  scheduledStart        DateTime     @map("scheduled_start") @db.DateTime(3)
+  scheduledEnd          DateTime     @map("scheduled_end") @db.DateTime(3)
+  startedAt             DateTime?    @map("started_at") @db.DateTime(3)
+  endedAt               DateTime?    @map("ended_at") @db.DateTime(3)
+  state                 SessionState @default(scheduled)
+  shortId               String?      @map("short_id") @db.Char(8)
+  secretKeyVersion      Int          @default(1) @map("secret_key_version")
+  policySnapshot        Json?        @map("policy_snapshot")
+  finalizedAt           DateTime?    @map("finalized_at") @db.DateTime(3)
+  beaconLastHeartbeatAt DateTime?    @map("beacon_last_heartbeat_at") @db.DateTime(3)
+  beaconDeviceLabel     String?      @map("beacon_device_label") @db.VarChar(80)
+  beaconHostTokenHash   String?      @map("beacon_host_token_hash") @db.Char(64)
+  autoClosedStale       Boolean      @default(false) @map("auto_closed_stale")
+  createdAt             DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+
+  cohort            Cohort             @relation(fields: [cohortId], references: [id])
+  trainer           User               @relation("SessionTrainer", fields: [trainerId], references: [id])
+  breaks            SessionBreak[]
+  pauses            SessionPause[]
+  outages           BeaconOutage[]
+  beaconHeartbeats  BeaconHeartbeat[]
+  sightings         Sighting[]
+  deviceEvents      DeviceEvent[]
+  presenceIntervals PresenceInterval[]
+  attendanceRecords AttendanceRecord[]
+
+  @@index([cohortId, state])
+  @@index([trainerId])
+  @@index([shortId, state])
+  @@index([state, scheduledStart])
+  @@index([state, endedAt])
+  @@map("sessions")
+}
+
+model SessionBreak {
+  id        String   @id @db.Char(26)
+  sessionId String   @map("session_id") @db.Char(26)
+  startsAt  DateTime @map("starts_at") @db.DateTime(3)
+  endsAt    DateTime @map("ends_at") @db.DateTime(3)
+  label     String   @db.VarChar(120)
+  createdBy String   @map("created_by") @db.Char(26)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  creator User    @relation("BreakCreator", fields: [createdBy], references: [id])
+
+  @@index([sessionId])
+  @@map("session_breaks")
+}
+
+model SessionPause {
+  id        String    @id @db.Char(26)
+  sessionId String    @map("session_id") @db.Char(26)
+  pausedAt  DateTime  @map("paused_at") @db.DateTime(3)
+  resumedAt DateTime? @map("resumed_at") @db.DateTime(3)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("session_pauses")
+}
+
+model BeaconHeartbeat {
+  id          String   @id @db.Char(26)
+  sessionId   String   @map("session_id") @db.Char(26)
+  at          DateTime @db.DateTime(3)
+  advertising Boolean
+  lastSlot    Int?     @map("last_slot") @db.UnsignedInt
+  batteryPct  Int?     @map("battery_pct")
+  errors      Json?
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, at])
+  @@map("beacon_heartbeats")
+}
+
+model BeaconOutage {
+  id        String       @id @db.Char(26)
+  sessionId String       @map("session_id") @db.Char(26)
+  startsAt  DateTime     @map("starts_at") @db.DateTime(3)
+  endsAt    DateTime     @map("ends_at") @db.DateTime(3)
+  source    OutageSource
+  note      String?      @db.VarChar(240)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("beacon_outages")
+}
+
+model Sighting {
+  id            BigInt           @id @default(autoincrement())
+  sessionId     String           @map("session_id") @db.Char(26)
+  deviceId      String           @map("device_id") @db.Char(26)
+  traineeId     String           @map("trainee_id") @db.Char(26)
+  slot          Int              @db.UnsignedInt
+  slotTime      DateTime         @map("slot_time") @db.DateTime(3)
+  rssi          Int?             @db.SmallInt
+  verified      Boolean
+  source        SightingSource
+  appState      SightingAppState @map("app_state")
+  clientBatchId String           @map("client_batch_id") @db.Char(36)
+  receivedAt    DateTime         @default(now()) @map("received_at") @db.DateTime(3)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  device  Device  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  trainee Trainee @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, deviceId, slot, source])
+  @@index([sessionId, traineeId, slot])
+  @@index([sessionId, slotTime])
+  @@map("sightings")
+}
+
+model PresenceInterval {
+  id            String   @id @db.Char(26)
+  sessionId     String   @map("session_id") @db.Char(26)
+  traineeId     String   @map("trainee_id") @db.Char(26)
+  startsAt      DateTime @map("starts_at") @db.DateTime(3)
+  endsAt        DateTime @map("ends_at") @db.DateTime(3)
+  sightingCount Int      @map("sighting_count")
+  rssiMedian    Decimal? @map("rssi_median") @db.Decimal(5, 2)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  trainee Trainee @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, traineeId])
+  @@map("presence_intervals")
+}
+
+model AttendanceRecord {
+  id                  String            @id @db.Char(26)
+  sessionId           String            @map("session_id") @db.Char(26)
+  traineeId           String            @map("trainee_id") @db.Char(26)
+  status              AttendanceStatus
+  presentSeconds      Decimal           @map("present_seconds") @db.Decimal(10, 2)
+  activeSeconds       Decimal           @map("active_seconds") @db.Decimal(10, 2)
+  percent             Decimal           @db.Decimal(5, 2)
+  firstSeenAt         DateTime?         @map("first_seen_at") @db.DateTime(3)
+  lastSeenAt          DateTime?         @map("last_seen_at") @db.DateTime(3)
+  flags               Json
+  relayCodeVerifiedAt DateTime?         @map("relay_code_verified_at") @db.DateTime(3)
+  computedVersion     Int               @default(1) @map("computed_version")
+  computedAt          DateTime          @default(now()) @map("computed_at") @db.DateTime(3)
+  overrideStatus      AttendanceStatus? @map("override_status")
+  overrideReason      String?           @map("override_reason") @db.VarChar(500)
+  overriddenBy        String?           @map("overridden_by") @db.Char(26)
+  overriddenAt        DateTime?         @map("overridden_at") @db.DateTime(3)
+
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  trainee   Trainee @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+  overrider User?   @relation("RecordOverrider", fields: [overriddenBy], references: [id])
+
+  @@unique([sessionId, traineeId])
+  @@index([traineeId])
+  @@map("attendance_records")
+}
+
+model AuditLog {
+  id         String         @id @db.Char(26)
+  actorType  AuditActorType @map("actor_type")
+  actorId    String         @map("actor_id") @db.VarChar(64)
+  action     String         @db.VarChar(80)
+  entityType String         @map("entity_type") @db.VarChar(40)
+  entityId   String         @map("entity_id") @db.VarChar(64)
+  meta       Json?
+  ip         String?        @db.VarChar(64)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([entityType, entityId])
+  @@index([actorType, actorId])
+  @@index([createdAt])
+  @@map("audit_log")
+}
